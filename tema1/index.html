@@ -65,11 +65,12 @@
 
 <script>
 /* ======== ԿԱՐԳԱՎՈՐՈՒՄՆԵՐ (փոխեք այստեղ) ======== */
-var OPEN_AT  = "2026-12-20 22:00";  // ԵՐԲ Է ԲԱՑՎՈՒՄ թեստը (դատարկ "" = միշտ բաց)
-var CLOSE_AT = "2026-12-21 1:00";  // ԵՐԲ Է ՓԱԿՎՈՒՄ թեստը (դատարկ "" = առանց սահմանի)
+var OPEN_AT  = "2026-12-21 10:00";  // ԵՐԲ Է ԲԱՑՎՈՒՄ թեստը (դատարկ "" = միշտ բաց)
+var CLOSE_AT = "2026-12-21 13:00";  // ԵՐԲ Է ՓԱԿՎՈՒՄ թեստը (դատարկ "" = առանց սահմանի)
 var TZ_OFFSET = 4;                  // ժամային գոտի՝ Հայաստան +4
 var DURATION_MINUTES = 180;         // թեստի տևողությունը րոպեով
 var TEST_NAME = "Թեմա 1";           // ԱՅՍ ԹԵՍՏԻ ԱՆՈՒՆԸ (ամեն թղթապանակում փոխեք)
+var SAME_END_FOR_ALL = true;        // true = բոլորի ավարտը նույն ժամին (ուշ մտնողը պակաս ժամանակ ունի). false = ամեն մեկը Սկսելուց 180 րոպե
 var SHOW_ANSWERS = true;            // ավարտից հետո ցույց տալ ճիշտ պատասխանները
 
 /* Արդյունքն ուղարկել ձեզ (Google Form). դատարկ FORM_URL = անջատված */
@@ -119,10 +120,17 @@ var QUESTIONS = [{"n":"1.1","a":"ykTM","stem":"<svg style=\"vertical-align:middl
     }catch(e){cb()}
   }
 
+  function sessionEnd(){ // ընդհանուր ավարտի ժam (երբ բոլորի համար նույնն է)
+    var e=null;
+    if(SAME_END_FOR_ALL&&openTs){ e=openTs+DURATION_MINUTES*60000; if(closeTs&&closeTs<e)e=closeTs; }
+    else { e=closeTs; }
+    return e;
+  }
   function winState(){
     var now=getNow();
     if(openTs&&now<openTs)return 'notyet';
-    if(closeTs&&now>closeTs)return 'closed';
+    var se=sessionEnd();
+    if(se&&now>se)return 'closed';
     return 'open';
   }
 
@@ -146,7 +154,7 @@ var QUESTIONS = [{"n":"1.1","a":"ykTM","stem":"<svg style=\"vertical-align:middl
       return;
     }
     // բաց է
-    var closeNote = closeTs ? '<p class="muted">Թեստը փակվում է '+fmt(closeTs)+'-ին։</p>' : '';
+    var se=sessionEnd(); var closeNote = se ? '<p class="muted">Թեստը փակվում է '+fmt(se)+'-ին։ Ուշ մտնելու դեպքում ժամանակը պակաս կլինի։</p>' : '';
     $('startInner').innerHTML='<p>Թեստը բաղկացած է <b>60</b> առաջադրանքից և տևում է <b>'+DURATION_MINUTES+' րոպե</b>։ «Սկսել» սեղմելուց հետո ժամանակը սկսում է հաշվել, և վերջում ինքնաբերաբար կուղարկվի։</p>'+
       closeNote+
       '<div class="row"><input type="text" id="name" placeholder="Անուն Ազգանուն (ըստ ցանկության)" autocomplete="off" style="max-width:320px;width:100%"></div>'+
@@ -175,6 +183,7 @@ var QUESTIONS = [{"n":"1.1","a":"ykTM","stem":"<svg style=\"vertical-align:middl
   }
 
   function endTime(startedMs){
+    if(SAME_END_FOR_ALL&&openTs)return sessionEnd(); // բոլորի համար նույն ավարտ
     var e=startedMs+DURATION_MINUTES*60000;
     if(closeTs&&closeTs<e)e=closeTs; // չի կարող անցնել փակման ժամից
     return e;
