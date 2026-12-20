@@ -100,7 +100,7 @@ var QUESTIONS = [{"n":"1.1","a":"ykTM","stem":"<svg style=\"vertical-align:middl
   function show(id){['scrStart','scrTest','scrResult'].forEach(function(s){$(s).classList.toggle('hidden',s!==id)})}
   function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
   function dec(s){try{return decodeURIComponent(escape(atob(s.split('').reverse().join(''))))}catch(e){return ''}}
-  var KEY='test_atest2025';
+  var KEY='test_'+(TEST_NAME||'')+'|'+(OPEN_AT||'')+'|'+(CLOSE_AT||'')+'|'+DURATION_MINUTES;
   function stget(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
   function stset(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
@@ -146,10 +146,6 @@ var QUESTIONS = [{"n":"1.1","a":"ykTM","stem":"<svg style=\"vertical-align:middl
   // ---- Սկզբի էկրան ----
   function renderStart(){
     var st=stget();
-    if(st.done){showResultFromStore(st);return}
-    if(st.started){ // արդեն սկսել է՝ շարունակում է մնացած ժամանակով
-      beginFrom(st.started);return;
-    }
     var ws=winState();
     if(ws==='notyet'){
       $('startInner').innerHTML='<div class="info"><b>Ատեստացիա 2025</b><br>Թեստը դեռ բաց չէ։<br>Կբացվի՝ <b>'+fmt(openTs)+'</b></div>'+
@@ -159,8 +155,14 @@ var QUESTIONS = [{"n":"1.1","a":"ykTM","stem":"<svg style=\"vertical-align:middl
       return;
     }
     if(ws==='closed'){
+      if(st.done){showResultFromStore(st);return}
       $('startInner').innerHTML='<div class="err">Թեստն արդեն փակված է։ Մուտքը հնարավոր չէ։</div>';
       return;
+    }
+    // բաց է
+    if(st.done){showResultFromStore(st);return}
+    if(st.started){ // արդեն սկսել է՝ շարունակում է մնացած ժամանակով
+      beginFrom(st.started);return;
     }
     // բաց է
     var se=sessionEnd(); var closeNote = se ? '<p class="muted">Թեստը փակվում է '+fmt(se)+'-ին։ Ուշ մտնելու դեպքում ժամանակը պակաս կլինի։</p>' : '';
