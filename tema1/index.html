@@ -24,7 +24,12 @@
   .q p{margin:0 0 8px;font-weight:600;line-height:1.7}
   .q label{display:block;padding:7px 4px;cursor:pointer;line-height:1.6}
   .q input.open{max-width:220px;font-size:17px}
-  .timer{position:sticky;top:0;background:#fff;padding:10px 0;font-size:20px;font-weight:700;border-bottom:1px solid #eee;z-index:2;display:flex;justify-content:space-between}
+  .timer{background:#fff;padding:6px 0;font-size:20px;font-weight:700;display:flex;justify-content:space-between}
+  .stickyhead{position:sticky;top:0;background:#fff;z-index:3;border-bottom:1px solid #eee;padding-bottom:6px}
+  .navhint{font-size:12px;color:#6b7280;margin:2px 0}
+  .nav{display:flex;flex-wrap:wrap;gap:5px;max-height:104px;overflow:auto;padding:4px 0}
+  .nav a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:30px;padding:0 6px;border:1px solid #c9ccd1;border-radius:6px;font-size:13px;cursor:pointer;background:#fff;color:#1d1f23;text-decoration:none}
+  .nav a.done{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:600}
   .timer.low{color:#c0392b}
   .big{font-size:64px;font-weight:800;line-height:1}
   .cd{font-size:30px;font-weight:800;color:#2457d6}
@@ -47,7 +52,11 @@
   </div>
 
   <div id="scrTest" class="hidden">
-    <div class="timer" id="timer"><span id="who"></span><span>⏱ <span id="t">--:--</span></span></div>
+    <div class="stickyhead">
+      <div class="timer" id="timer"><span id="who"></span><span>⏱ <span id="t">--:--</span></span></div>
+      <div class="navhint">Կանաչ = պատասխանված։ Սեղմեք համարին՝ տվյալ հարցին անցնելու համար։</div>
+      <div class="nav" id="nav"></div>
+    </div>
     <div id="questions"></div>
     <div id="finishArea"><button id="btnFinish">Ավարտել</button></div>
     <div id="confirmArea" class="hidden">
@@ -212,13 +221,23 @@ var QUESTIONS = [{"n":"1.1","a":"ykTM","stem":"<svg style=\"vertical-align:middl
       html+='</div>';
     });
     $('questions').innerHTML=html;
+    buildNav();
     $('questions').addEventListener('change',mark);
     $('questions').addEventListener('input',mark);
     bindButtons();
   }
   function saveAnswers(){var a={};for(var i=0;i<state.total;i++)a[i]=answer(i);var st=stget();st.answers=a;stset(st);}
   function restoreAnswers(){var st=stget();var a=st.answers||{};for(var i=0;i<state.total;i++){var v=a[i];if(v===null||v===undefined)continue;var q=QUESTIONS[i];if(q.options.length){var el=document.querySelector('input[name="q'+i+'"][value="'+v+'"]');if(el)el.checked=true;}else{var el2=document.querySelector('input[name="q'+i+'"]');if(el2)el2.value=v;}}}
-  function mark(){for(var i=0;i<state.total;i++){$('box'+i).classList.toggle('answered',answer(i)!==null)}saveAnswers();}
+  function buildNav(){
+    var h='';
+    QUESTIONS.forEach(function(q,i){h+='<a data-i="'+i+'" id="nav'+i+'">'+esc(q.n)+'</a>';});
+    $('nav').innerHTML=h;
+    $('nav').addEventListener('click',function(e){
+      var a=e.target.closest('a'); if(!a)return;
+      var el=$('box'+a.getAttribute('data-i')); if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+  }
+  function mark(){for(var i=0;i<state.total;i++){var an=answer(i)!==null;$('box'+i).classList.toggle('answered',an);var nv=$('nav'+i);if(nv)nv.classList.toggle('done',an);}saveAnswers();}
   function answer(i){
     var q=QUESTIONS[i];
     if(q.options.length){var el=document.querySelector('input[name="q'+i+'"]:checked');return el?Number(el.value):null}
